@@ -1,0 +1,28 @@
+# Virtual environment
+venv/
+__pycache__/
+
+# Model and large files
+*.pt
+*.bin
+*.h5
+*.safetensors
+*.pkl
+
+# Dataset files
+dataset/*.csv
+
+# Streamlit cache
+.streamlit/
+.cache/
+
+# Temporary files
+*.log
+*.tmp
+
+# OS-specific
+.DS_Store
+Thumbs.db
+
+#testing model
+test_model.py
