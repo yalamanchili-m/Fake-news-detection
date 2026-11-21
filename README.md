@@ -1,3 +1,14 @@
+---
+title: Veritas
+emoji: 🧠
+colorFrom: blue
+colorTo: purple
+sdk: streamlit
+sdk_version: 1.37.1
+app_file: predict.py
+pinned: true
+---
+
 # Veritas
 ### Transformer-Based News Credibility Classification & Summarization
 
@@ -57,6 +68,8 @@ Veritas follows a two-stage NLP pipeline:
 ### 1. News Classification — DistilBERT
 
 The classification component uses `distilbert-base-uncased` as its pretrained backbone.
+
+> **Checkpoint note:** the original fine-tuned weights were never committed (the repo's `.gitignore` excludes `*.safetensors`/`*.bin`). The deployed app therefore uses the public checkpoint [`therealcyberlord/fake-news-classification-distilbert`](https://huggingface.co/therealcyberlord/fake-news-classification-distilbert), trained on the same Kaggle Fake/Real news dataset and mapping `0 → Fake`, `1 → Real`. If you restore your own weights into `DistilBERT_fake_news_model/`, the app will automatically prefer them.
 
 **Processing workflow:**
 
@@ -140,22 +153,21 @@ The dataset provides labelled examples for supervised learning, allowing the mod
 ```text
 Veritas/
 │
-├── dataset/
+├── dataset/                      # Not tracked in git; add locally to retrain
 │   ├── Fake.csv
 │   ├── True.csv
 │   └── news_dataset.csv
 │
-├── DistilBERT_fake_news_model/
+├── DistilBERT_fake_news_model/   # Tokenizer/config only; add weights locally to override
 │   ├── config.json
-│   ├── model.safetensors
 │   ├── tokenizer_config.json
 │   ├── special_tokens_map.json
 │   └── vocab.txt
 │
+├── inference.py      # Shared preprocessing, model loading and label mapping
 ├── model.py          # Model training pipeline
-├── predict.py        # Streamlit application and inference
-├── test_model.py     # Model testing script
-├── requirements.txt  # Project dependencies
+├── predict.py        # Streamlit dashboard (Space entry point)
+├── requirements.txt  # Pinned dependencies (CPU PyTorch)
 ├── .gitignore
 └── README.md
 ```
@@ -164,30 +176,31 @@ Veritas/
 
 ## Installation & Execution
 
+Use Python 3.11 or 3.12. Dependencies are pinned, including a CPU-only PyTorch build so installation stays small.
+
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/yalamanchili-m/Fake-news-detection.git
-
-cd Fake-news-detection
+git clone https://github.com/yalamanchili-m/Veritas.git
+cd Veritas
 ```
 
 ### 2. Create a virtual environment
 
 ```bash
-python -m venv venv
+python -m venv .venv
 ```
 
 Activate it:
 
 **Windows:**
 ```bash
-venv\Scripts\activate
+.venv\Scripts\activate
 ```
 
 **Linux / macOS:**
 ```bash
-source venv/bin/activate
+source .venv/bin/activate
 ```
 
 ### 3. Install dependencies
@@ -198,13 +211,13 @@ pip install -r requirements.txt
 
 ### 4. Train the classification model (optional)
 
-If you want to retrain the model:
+Retraining needs `dataset/news_dataset.csv` with `title`, `text` and `label` columns (`0 = Fake`, `1 = Real`). The CSVs are not tracked in git. The running app does **not** need them — it uses the public Hub checkpoint by default.
 
 ```bash
 python model.py
 ```
 
-This executes the DistilBERT training pipeline. The saved model should be available in the expected model directory before running inference.
+If you do train your own model, its weights are written to `./DistilBERT_fake_news_model` and are picked up automatically on the next app start.
 
 ### 5. Launch the application
 
@@ -217,6 +230,26 @@ Open the local application at:
 ```text
 http://localhost:8501
 ```
+
+---
+
+## Deploying to Hugging Face Spaces
+
+The repository already contains the Space metadata at the top of `README.md` (`sdk: streamlit`, `app_file: predict.py`, `sdk_version: 1.37.1`).
+
+1. Create a new Space on [Hugging Face](https://huggingface.co/new-space).
+2. Choose **Streamlit** as the SDK and **Public** (or Private) visibility.
+3. Clone the Space and copy this project's files into it, then commit and push:
+
+   ```bash
+   git remote add space https://huggingface.co/spaces/<YOUR_USERNAME>/<SPACE_NAME>
+   git push space main
+   ```
+
+4. The Space builds from `requirements.txt`, runs `predict.py`, and downloads both model checkpoints into its cache on first use. No weights need to be committed.
+5. Recommended hardware: the free CPU tier works; allow a few minutes for the first BART download (~1.6 GB) and plan for at least 4 GB RAM.
+
+To switch to a GPU Space, replace `torch==2.4.1+cpu` in `requirements.txt` with the CUDA build for the Space's CUDA version and remove the `--extra-index-url` line.
 
 ---
 

@@ -1,6 +1,10 @@
 # Virtual environment
 venv/
+.venv/
+
+# Python caches
 __pycache__/
+*.py[cod]
 
 # Model and large files
 *.pt
@@ -15,6 +19,10 @@ dataset/*.csv
 # Streamlit cache
 .streamlit/
 .cache/
+hf_cache/
+
+# Generated graph output
+graphify-out/
 
 # Temporary files
 *.log
